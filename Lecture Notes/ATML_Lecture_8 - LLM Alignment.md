@@ -23,10 +23,10 @@ aliases:
 
 %% nav:start %%
 [[_CS6304 ATML|CS6304 ATML]] · ← [[ATML_Lecture_7 - LLM Foundations]] · [[ATML_Lecture_9 - RLVR, Reasoning LLMs, and Using LLMs]] →
-Related: [[Lecture Notes 8|DVLM Lecture 8 — Alignment]], [[RA2_DPO|CS5326 RA2 — DPO paper]]
+Related: [[DVLM_Lecture_6 - LLM Alignment|DVLM Lecture 6 — LLM Alignment]], [[RA2_DPO|CS5326 RA2 — DPO paper]]
 %% nav:end %%
 
-# ATML — Lecture 8: LLM Alignment (SFT, Reward Models, RLHF, PPO, GRPO, DPO)
+# ATML — Lecture 8 — LLM Alignment (SFT, Reward Models, RLHF, PPO, GRPO, DPO)
 
 ## Where This Lecture Sits
 
@@ -34,19 +34,19 @@ Related: [[Lecture Notes 8|DVLM Lecture 8 — Alignment]], [[RA2_DPO|CS5326 RA2 
 
 The sources are:
 - the professor's notes "LLMs I" (pages 9–16: stages, SFT, reward models), "LLMs II" (all: the RLHF objective and PPO) and "LLMs III" (pages 1–4: GRPO and DPO);
-- your ATML Lectures 11–13;
-- the professor's DVLM Lecture 8 notes, which the first version of this note used for DPO.
+- your ATML Lectures [[ATML Lec 11.pdf|11]]–[[ATML Lec 13.pdf|13]];
+- the professor's [[DVLM Lecture 8 Alignment.pdf|DVLM Lecture 8]] notes, which the first version of this note used for DPO.
 
-Where two sources give different forms of a formula, the standard form is used and the difference is flagged. Lecture 9 continues with verifiable rewards, reasoning models and the open problems of alignment.
+Where two sources give different forms of a formula, the standard form is used and the difference is flagged. [[ATML_Lecture_9 - RLVR, Reasoning LLMs, and Using LLMs|Lecture 9]] continues with verifiable rewards, reasoning models and the open problems of alignment.
 
 ## Topic Inventory
 
 - 1. The LLM and Its Training Stages
   - 1.1 The LLM as a parameterized function
   - 1.2 From pre-trained LLM to aligned LLM
-  - 1.3 Stage 1: Pre-training
-  - 1.4 Stage 2: Supervised fine-tuning
-  - 1.5 Stage 3: Alignment and the HHH framework
+  - 1.3 Stage 1 — Pre-training
+  - 1.4 Stage 2 — Supervised fine-tuning
+  - 1.5 Stage 3 — Alignment and the HHH framework
   - 1.6 The standard three-step alignment pipeline
 - 2. Supervised Fine-Tuning in Detail
   - 2.1 Demonstration data and chat formats
@@ -67,24 +67,24 @@ Where two sources give different forms of a formula, the standard form is used a
   - 4.4 Two issues, and why a critic helps
 - 5. Proximal Policy Optimization (PPO)
   - 5.1 The models involved, and the two loops
-  - 5.2 Step 1: Generate trajectories
-  - 5.3 Step 2: Score trajectories and build the per-token reward
-  - 5.4 Step 3: Value targets and the advantage
-  - 5.5 Step 4: The probability ratio
-  - 5.6 Steps 5–6: From the surrogate to TRPO to the clipped objective
+  - 5.2 Step 1 — Generate trajectories
+  - 5.3 Step 2 — Score trajectories and build the per-token reward
+  - 5.4 Step 3 — Value targets and the advantage
+  - 5.5 Step 4 — The probability ratio
+  - 5.6 Steps 5–6 — From the surrogate to TRPO to the clipped objective
   - 5.7 The complete PPO loss
   - 5.8 Problems with PPO, and a one-token example
 - 6. Group Relative Policy Optimization (GRPO)
-  - 6.1 What changes: the advantage
+  - 6.1 What changes — the advantage
   - 6.2 The GRPO procedure and objective
   - 6.3 The length bias of the $1/T_k$ factor
-  - 6.4 Fixes: DAPO and Dr. GRPO
+  - 6.4 Fixes — DAPO and Dr. GRPO
 - 7. Direct Preference Optimization (DPO)
-  - 7.1 Motivation: a simple objective behind a complicated pipeline
+  - 7.1 Motivation — a simple objective behind a complicated pipeline
   - 7.2 The DPO pipeline and loss
-  - 7.3 Derivation: from the RLHF objective to the DPO loss
+  - 7.3 Derivation — from the RLHF objective to the DPO loss
   - 7.4 Gradient analysis and the role of the reference
-  - 7.5 DPO's issues: verbosity bias and a bad reference
+  - 7.5 DPO's issues — verbosity bias and a bad reference
   - 7.6 PPO vs GRPO vs DPO
 - Numerical Problems
 - Formula Summary Sheet
@@ -103,9 +103,9 @@ A **large language model (LLM)** is a function $f(x, W)$ of an input $x$ and par
 The learnable parameters are
 $$W = \{W^{(1)}, W^{(2)}, \dots, W^{(L)}, W_E, W_U\}$$
 
-where $W^{(l)}$ are the weights of Transformer layer $l$ (Lecture 7), $W_E$ is the **embedding matrix** (token id → vector) and $W_U$ is the **unembedding matrix** (vector → one score per vocabulary word). Most of the parameters sit in the layers: $|W_E, W_U| \ll |W^{(1)}, \dots, W^{(L)}|$.
+where $W^{(l)}$ are the weights of Transformer layer $l$ ([[ATML_Lecture_7 - LLM Foundations|Lecture 7]]), $W_E$ is the **embedding matrix** (token id → vector) and $W_U$ is the **unembedding matrix** (vector → one score per vocabulary word). Most of the parameters sit in the layers: $|W_E, W_U| \ll |W^{(1)}, \dots, W^{(L)}|$.
 
-![[03 - Attachments/ATML_L8_llm_architecture.png|600]]
+![[ATML_L8_llm_architecture.svg|600]]
 
 *Tokenizer → $W_E$ → $L$ Transformer layers → hidden states $\bar H$ → **LM head** ($W_U$ then softmax, "SM") → a probability for every vocabulary token. The two options for the head: (1) **tied weights**, $W_U^\top = W_E$, so one matrix is used both to embed and to unembed; (2) **untied** $W_U, W_E$, learned separately.*
 
@@ -115,7 +115,7 @@ where $W^{(l)}$ are the weights of Transformer layer $l$ (Lecture 7), $W_E$ is t
 
 LLMs are trained and deployed in several stages.
 
-![[03 - Attachments/ATML_L8_stages.png|660]]
+![[ATML_L8_stages.svg|660]]
 
 *Pre-training (unsupervised data, next-token prediction, loss $\mathcal L_{CE}(\theta)$) gives the **pre-trained LLM (PLLM)**, also called the **foundation model**. Alignment (SFT → $\theta_{\text{SFT}}$ → reward-model training $r_\psi$ → preference optimization, RLHF) turns it into an **aligned LLM (ALLM)**. At **inference**, user prompts and context from the inference infrastructure feed the LLM, which uses **in-context learning** to produce $P_\theta(x_{t+1}\mid x_{\le t})$. Domain-specific fine-tuning can be added on top.*
 
@@ -125,11 +125,11 @@ A PLLM has vast knowledge and sophisticated language ability, but:
 
 **A PLLM is good but not useful.** To make a more useful model, it has to be **aligned** to the user's desires.
 
-### 1.3 Stage 1: Pre-training
+### 1.3 Stage 1 — Pre-training
 
-The model learns **language itself** (semantics, grammar, facts) by next-token prediction on a huge raw corpus $\{x_t\}_{t=1}^{T}$ (Lecture 7 §4). The result is the **base model**, with parameters $\theta_{\text{base}}$ (the PLLM). A base model continues text; it doesn't yet follow instructions.
+The model learns **language itself** (semantics, grammar, facts) by next-token prediction on a huge raw corpus $\{x_t\}_{t=1}^{T}$ ([[ATML_Lecture_7 - LLM Foundations#4. The Training Loss|Lecture 7 §4]]). The result is the **base model**, with parameters $\theta_{\text{base}}$ (the PLLM). A base model continues text; it doesn't yet follow instructions.
 
-### 1.4 Stage 2: Supervised fine-tuning
+### 1.4 Stage 2 — Supervised fine-tuning
 
 **Supervised fine-tuning (SFT)** trains on $N$ prompt–response pairs $\{x_i, y_i\}_{i=1}^N$, each formatted with special boundary tokens:
 
@@ -137,9 +137,9 @@ $$\langle\text{boq}\rangle\, x_1, x_2, \dots, x_T\, \langle\text{eoq}\rangle\;\;
 
 Here boq/eoq mark the beginning/end of the question and bor/eor the beginning/end of the response. The weights are **initialized from $\theta_{\text{base}}$**, and the result is $\theta_{\text{SFT}}$.
 
-The loss is the same next-token cross-entropy as pre-training, but computed only on the response tokens. The prompt tokens are inputs, not targets. This teaches the model the *format* of answering. §2 gives the professor's full treatment.
+The loss is the same next-token cross-entropy as pre-training, but computed only on the response tokens. The prompt tokens are inputs, not targets. This teaches the model the *format* of answering. [[#2. Supervised Fine-Tuning in Detail|§2]] gives the professor's full treatment.
 
-### 1.5 Stage 3: Alignment and the HHH framework
+### 1.5 Stage 3 — Alignment and the HHH framework
 
 SFT teaches the model to imitate demonstrations, but it never shows which of several plausible answers is *better*. **Alignment** is the fine-tuning of the PLLM that builds guardrails around it, so that its outputs follow the **HHH** framework, a foundational ethical and safety framework:
 
@@ -155,8 +155,8 @@ The three goals have **inherent trade-offs**:
 3. **Harmless vs honest:** a factually correct answer might be controversial or offensive.
 
 Alignment has two routes:
-- **(a) SFT + rejection sampling.** Feed a prompt $x$ to $\theta_{\text{SFT}}$ and sample several responses. Keep the good ones (✓), discard the bad ones (✗), and fine-tune further on the kept responses. This is simple, but it only learns from what the model already produces. §3.7 gives the professor's pipeline.
-- **(b) Reinforcement learning (RL).** Treat the LLM as a **policy** $\pi_\theta$: a rule that picks an action given the current state. The **state** is $s_t = \{x_{1:T}, y_{<t}\}$, the prompt plus the response tokens generated so far. The **action** $a_t$ is the next token. Generating a response is then a sequence of actions, and a reward judges the finished response (§3).
+- **(a) SFT + rejection sampling.** Feed a prompt $x$ to $\theta_{\text{SFT}}$ and sample several responses. Keep the good ones (✓), discard the bad ones (✗), and fine-tune further on the kept responses. This is simple, but it only learns from what the model already produces. [[#3.7 From reward model to preference fine-tuning|§3.7]] gives the professor's pipeline.
+- **(b) Reinforcement learning (RL).** Treat the LLM as a **policy** $\pi_\theta$: a rule that picks an action given the current state. The **state** is $s_t = \{x_{1:T}, y_{<t}\}$, the prompt plus the response tokens generated so far. The **action** $a_t$ is the next token. Generating a response is then a sequence of actions, and a reward judges the finished response ([[#3. The Reward Model|§3]]).
 
 Most of the lecture is about route (b).
 
@@ -168,7 +168,7 @@ The most common alignment process has three steps:
 |---|---|---|---|
 | Purpose | teach the model to follow instructions and format | create an "AI judge" that scores model quality with respect to HHH | optimize $\theta_{\text{SFT}}$ to maximize the score assigned by $r_\psi$ |
 | Data | demonstrations: (prompt, response) pairs | preference triplets: (prompt, preferred response, rejected response) | new prompts (a separate training set) |
-| Loss | $\mathcal L_{CE}$ | binary preference loss (§3.3) | PPO: reward maximization + $\text{KL}(\pi_\theta\,\|\,\pi_{\text{SFT}})$ |
+| Loss | $\mathcal L_{CE}$ | binary preference loss ([[#3.3 The Bradley–Terry model and the reward loss\|§3.3]]) | PPO: reward maximization + $\text{KL}(\pi_\theta\,\|\,\pi_{\text{SFT}})$ |
 | Update | $\theta_{\text{LLM}} \to \theta_{\text{SFT}}$, all parameters | $\theta_{\text{SFT}}$ frozen; $r_\psi$ trained (a separate, often smaller, model) | $\theta_{\text{SFT}} \to \theta_{\text{aligned}}$ |
 
 In the RL view of the third step:
@@ -176,9 +176,9 @@ In the RL view of the third step:
 - the **environment** is the prompt;
 - the **score** is the reward from $r_\psi$.
 
-Steps 2 and 3 together are **RLHF alignment**. Modern methods like DPO (§7) combine these two steps into one.
+Steps 2 and 3 together are **RLHF alignment**. Modern methods like DPO ([[#7. Direct Preference Optimization (DPO)|§7]]) combine these two steps into one.
 
-![[03 - Attachments/ATML_L8_workflow.png|660]]
+![[ATML_L8_workflow.svg|660]]
 
 *The complete workflow:*
 - *Pre-training on (unsupervised) data gives $\theta_{\text{PLLM}}$.*
@@ -190,7 +190,7 @@ Steps 2 and 3 together are **RLHF alignment**. Modern methods like DPO (§7) com
 
 ## 2. Supervised Fine-Tuning in Detail
 
-§1.4 gave SFT in one paragraph. The professor's notes add how the data looks, exactly which tokens carry the loss, and how long to train.
+[[#1.4 Stage 2 — Supervised fine-tuning|§1.4]] gave SFT in one paragraph. The professor's notes add how the data looks, exactly which tokens carry the loss, and how long to train.
 
 ### 2.1 Demonstration data and chat formats
 
@@ -215,7 +215,7 @@ SFT collects new data along with labels (the correct response). This **demonstra
 
 ### 2.2 The completion-only loss
 
-The starting point is the next-token loss with masking and teacher forcing (Lecture 7 §4):
+The starting point is the next-token loss with masking and teacher forcing ([[ATML_Lecture_7 - LLM Foundations#4. The Training Loss|Lecture 7 §4]]):
 
 $$\mathcal L_{\text{SFT}}(\theta) = -\sum_{t=1}^{T}\log P_\theta(x_{t+1} \mid x_{\le t})$$
 
@@ -233,7 +233,7 @@ SFT instead uses a **completion-only loss**: the loss is computed only over the 
 
 $$\boxed{\mathcal L_{\text{SFT}}(\theta) = -\frac{1}{N_{\text{valid}}}\sum_{i=m+1}^{n-1}\mathbb 1(y_t \ne -\infty)\,\log P_{t, y_t}}, \qquad \theta_{\text{SFT}} = \arg\min_\theta \mathcal L_{\text{SFT}}(\theta)$$
 
-The $-\infty$ here is an **ignore label**, not the attention mask of Lecture 7. *(In PyTorch it is the label $-100$, which `cross_entropy` skips.)* Attention still sees the whole prompt; only the loss ignores it.
+The $-\infty$ here is an **ignore label**, not the attention mask of [[ATML_Lecture_7 - LLM Foundations|Lecture 7]]. *(In PyTorch it is the label $-100$, which `cross_entropy` skips.)* Attention still sees the whole prompt; only the loss ignores it.
 
 > [!note] One-position shift
 > As tabulated, the label at position $m+1$ is $t_{m+2}$. That means the first answer token $t_{m+1}$ is never predicted. In the usual implementation the label at the *last prompt position* $m$ is $t_{m+1}$, so every response token, $\langle\text{EOS}\rangle$ included, is a target.
@@ -267,7 +267,7 @@ This note also writes the pair as $(y^+, y^-)$.
 
 **How to get it:**
 
-![[03 - Attachments/ATML_L8_pref_collection.png|660]]
+![[ATML_L8_pref_collection.svg|660]]
 
 *The collection steps:*
 1. *Prompt $\theta_{\text{SFT}}$ with the same $x$ $K$ times, giving $\{y_1, \dots, y_K\}$.*
@@ -281,16 +281,16 @@ The notes say that batching like this helps generalization and reasoning. *(Expa
 
 The **reward model** $r_\psi(x, y)$, with parameters $\psi$, is a sequence-to-scalar function. It maps a prompt–response pair to a single scalar: how good $y$ is as an answer to $x$.
 
-![[03 - Attachments/ATML_L8_reward_model.png|600]]
+![[ATML_L8_reward_model.svg|600]]
 
-*Your Lecture 11 sketch. The reward model reuses the LLM body. The starred blocks ($W_E$ and the $L$ layers) are initialized from the SFT model (reading the stars as "copied from $\theta_{\text{SFT}}$", which matches the professor's "initialize $r_\psi = \theta_{\text{SFT}}$"). The LM head is replaced by a small head.
+*Your [[ATML Lec 11.pdf|Lecture 11]] sketch. The reward model reuses the LLM body. The starred blocks ($W_E$ and the $L$ layers) are initialized from the SFT model (reading the stars as "copied from $\theta_{\text{SFT}}$", which matches the professor's "initialize $r_\psi = \theta_{\text{SFT}}$"). The LM head is replaced by a small head.
 
 The professor's notes give the details:
 - **Initialize** $r_\psi = \theta_{\text{SFT}}$.
 - **Final layer:** the last layer (the LM head) is removed and a small linear layer, the **scoring head**, is added.
 - **Input:** the prompt and its response are concatenated and passed as one input of $L$ tokens: `[PROMPT_TOKEN] x [RESPONSE_TOKEN] y [EOS_TOKEN]`.
 
-![[03 - Attachments/ATML_L8_rm_eos_pooling.png|660]]
+![[ATML_L8_rm_eos_pooling.svg|660]]
 
 *$(x, y)$ → the $r_\psi$ backbone → $H \in \mathbb R^{L\times d}$ → **EOS pooling** → $h = H(L, :)$ → linear layer → $r_\psi(x, y) = Wh + b$.*
 
@@ -302,7 +302,7 @@ $$\boxed{r_\psi(x, y) = W\,h + b, \qquad h = H(L, :)\in\mathbb R^{d}}$$
 Your notes justify reading only the last vector with "attention is bidirectional now, so the last vector contains information from all vectors". *(Note:)* even with the usual causal attention, the last token has attended to every earlier token, so its vector already summarizes the whole sequence. That is exactly why the EOS row is the one used.
 
 > [!note] Sigmoid or not?
-> Your Lecture 11 sketch puts a sigmoid $\sigma(\cdot)$ after the linear layer. In the professor's version the head is linear, $r_\psi = Wh + b$, an unbounded score. The sigmoid enters only in the loss, applied to a *difference* of two scores (§3.3).
+> Your [[ATML Lec 11.pdf|Lecture 11]] sketch puts a sigmoid $\sigma(\cdot)$ after the linear layer. In the professor's version the head is linear, $r_\psi = Wh + b$, an unbounded score. The sigmoid enters only in the loss, applied to a *difference* of two scores ([[#3.3 The Bradley–Terry model and the reward loss|§3.3]]).
 
 ### 3.3 The Bradley–Terry model and the reward loss
 
@@ -329,7 +329,7 @@ The loss is small when $r_\psi(x, y^+) \gg r_\psi(x, y^-)$.
 > [!warning] Possible source inconsistency
 > - The professor's last line writes $\mathcal L(\psi) = -\log(\sigma(z)) = -\log(z)$; the final $-\log(z)$ is a slip for $-\log\sigma(z)$.
 > - The notes also write $p_w = r_\psi(x, y_w)$ and then use $e^{r_\psi}$ in the formula. The exponential version is the right one: the strength is $e^{r}$, and $r$ is the log-strength.
-> - Your Lecture 11 notes write the loss as $-\log\big(\sigma(x, y^+) - \sigma(x, y^-)\big)$, with the sigmoid applied to each response separately. A difference of two sigmoids can be negative, and its log is then undefined. The standard form, used by both the professor's notes and the DVLM notes, applies one sigmoid to the *difference* of the two rewards.
+> - Your [[ATML Lec 11.pdf|Lecture 11]] notes write the loss as $-\log\big(\sigma(x, y^+) - \sigma(x, y^-)\big)$, with the sigmoid applied to each response separately. A difference of two sigmoids can be negative, and its log is then undefined. The standard form, used by both the professor's notes and the DVLM notes, applies one sigmoid to the *difference* of the two rewards.
 
 ### 3.4 Variants of the reward loss
 
@@ -358,7 +358,7 @@ For $K = 2$ this reduces to BT.
 
 A reward $r_\psi(x, y)$ based on the BT model is a **very sparse reward**. The instantaneous reward is 0 everywhere except at the last ⟨EOS⟩ token, so there is only one reward value for the entire sequence.
 
-![[03 - Attachments/ATML_L8_sparse_reward.png|600]]
+![[ATML_L8_sparse_reward.svg|600]]
 
 Other types of reward model are also used.
 
@@ -368,7 +368,7 @@ $$\boxed{\mathcal L_{CE}(\psi) = -\mathbb E_{(x,y,r)\sim\mathcal D}\Big[r\log r_
 
 Here $r_\psi(x, y)$ is the model's predicted probability that $y$ is correct for prompt $x$. For this the head *does* end in a sigmoid.
 
-**(2) Process reward model (PRM).** Used in reasoning LLMs (Lecture 9). A PRM gives a **dense, step-by-step reward** to every intermediate step:
+**(2) Process reward model (PRM).** Used in reasoning LLMs ([[ATML_Lecture_9 - RLVR, Reasoning LLMs, and Using LLMs|Lecture 9]]). A PRM gives a **dense, step-by-step reward** to every intermediate step:
 
 $$\boxed{\mathcal L_{PRM}(\psi) = -\mathbb E_{(x, s_i, y_{s_i})\sim\mathcal D}\Big[\sum_{i=1}^{K}y_{s_i}\log r_\psi(x, s_i) + (1 - y_{s_i})\log\big(1 - r_\psi(x, s_i)\big)\Big]}$$
 
@@ -381,11 +381,11 @@ $$\boxed{\mathcal L_{PRM}(\psi) = -\mathbb E_{(x, s_i, y_{s_i})\sim\mathcal D}\B
 ### 3.6 Two limitations of the reward model
 
 1. **It knows the order, not the scale.** The loss depends only on the difference $r^+ - r^-$. Adding a constant to every reward changes nothing, so the model never learns *how much* better one response is than another in absolute terms. It only learns which is better.
-2. **Outcome (sparse) reward.** It scores the **whole response**, not individual tokens (§3.5). In a long answer it can't tell which tokens earned the score: the credit-assignment problem. The professor's notes (and the DVLM notes) add two consequences:
+2. **Outcome (sparse) reward.** It scores the **whole response**, not individual tokens ([[#3.5 Sparse rewards, ORMs and PRMs|§3.5]]). In a long answer it can't tell which tokens earned the score: the credit-assignment problem. The professor's notes (and the DVLM notes) add two consequences:
    - a response that scores high by chance or through reward-model noise keeps getting reinforced;
    - early tokens get little credit.
 
-§5 (PPO) tackles limitation 2 with a learned per-token advantage, and §6 (GRPO) sidesteps it.
+[[#5. Proximal Policy Optimization (PPO)|§5]] (PPO) tackles limitation 2 with a learned per-token advantage, and [[#6. Group Relative Policy Optimization (GRPO)|§6]] (GRPO) sidesteps it.
 
 ### 3.7 From reward model to preference fine-tuning
 
@@ -397,9 +397,9 @@ $$\underbrace{\text{Generate}}_{\theta_{\text{SFT}}} \to \underbrace{\text{Score
 
 RS is a simple **baseline** to compare RLHF methods against.
 
-**RL with human feedback (RLHF).** Learn the policy by gradient updates using the reward model, which aligns it with **human intent**. This is §4–§6.
+**RL with human feedback (RLHF).** Learn the policy by gradient updates using the reward model, which aligns it with **human intent**. This is [[#4. The RLHF Objective|§4]]–[[#6. Group Relative Policy Optimization (GRPO)|§6]].
 
-**RL with verifiable rewards (RLVR).** Replace the human-derived, subjective reward with a **verifiable, objective reward**: one that can be automatically checked or proven correct, as in code correctness, math accuracy or safety constraints. This aligns the model with **ground-truth correctness**. RLVR uses structured feedback, not just a scalar from a learned model. But its coverage is limited, since it only applies where verification is possible. Lecture 9 covers it.
+**RL with verifiable rewards (RLVR).** Replace the human-derived, subjective reward with a **verifiable, objective reward**: one that can be automatically checked or proven correct, as in code correctness, math accuracy or safety constraints. This aligns the model with **ground-truth correctness**. RLVR uses structured feedback, not just a scalar from a learned model. But its coverage is limited, since it only applies where verification is possible. [[ATML_Lecture_9 - RLVR, Reasoning LLMs, and Using LLMs|Lecture 9]] covers it.
 
 ---
 
@@ -414,11 +414,11 @@ $\theta_{\text{SFT}}$ and $r_\psi$ enter the policy-optimization block, together
 | # | Model | Initialized as | Role | Trained? |
 |---|---|---|---|---|
 | 1 | **Policy** $\pi_\theta$ (the **actor**) | $\pi_\theta = \theta_{\text{SFT}}$ | generates a response $y$ for prompt $x$ | **yes** |
-| 2 | **Reward model** $r_\psi$ | as trained in §3 | $r_\psi(x, y)$ → scalar reward (sparse) | no, frozen |
+| 2 | **Reward model** $r_\psi$ | as trained in [[#3. The Reward Model\|§3]] | $r_\psi(x, y)$ → scalar reward (sparse) | no, frozen |
 | 3 | **Reference model** $\pi_{\text{ref}}$ | $\pi_{\text{ref}} = \theta_{\text{SFT}}$ | used to keep $\pi_\theta$ close to SFT | no, frozen |
 | 4 | **Value model** $V_\phi$ (the **critic**) | backbone from $\theta_{\text{SFT}}$ | $V_\phi(s_t)$ = expected return from the current state | **yes**, MSE loss |
 
-![[03 - Attachments/ATML_L8_value_model.png|660]]
+![[ATML_L8_value_model.svg|660]]
 
 *The value model copies the SFT backbone, but replaces the text-generation head with a **value head** that outputs one number per state. It is trained by minimizing an MSE loss.*
 
@@ -462,7 +462,7 @@ The DVLM notes call this the **core objective**. $D_{\text{KL}}$ is the Kullback
 - **First term:** produce responses the reward model likes.
 - **Second term:** don't drift too far from the SFT model. (2) **avoids reward(-model) hacking** and **preserves SFT coverage**; the professor calls this the **trust-region view**. Without it, the policy finds responses that exploit the reward model's mistakes and forgets fluent language.
 
-The objective is simple. Optimizing it is not: $y$ is sampled, so the reward can't be back-propagated through the sampling step. Hence RL (PPO, GRPO), or the reformulation in DPO (§7).
+The objective is simple. Optimizing it is not: $y$ is sampled, so the reward can't be back-propagated through the sampling step. Hence RL (PPO, GRPO), or the reformulation in DPO ([[#7. Direct Preference Optimization (DPO)|§7]]).
 
 ### 4.4 Two issues, and why a critic helps
 
@@ -478,7 +478,7 @@ If $R_t = 10$ and $V_\phi(s_t) = 9.9$, then $A_t = 0.1$, which is low. So $a_t$ 
 
 $$\mathcal L_V(\phi) = \mathbb E_t\Big[\big(V_\phi(s_t) - R_t\big)^2\Big]$$
 
-*(Expanding on why subtracting $V$ is allowed:)* the policy gradient is $\mathbb E[\nabla\log\pi_\theta(a_t\mid s_t)\,R_t]$. Subtracting any baseline that depends only on the state leaves its expectation unchanged, because $\mathbb E_{a\sim\pi}[\nabla\log\pi(a\mid s)] = \nabla\sum_a\pi(a\mid s) = \nabla 1 = 0$. But a good baseline greatly reduces the variance. The critic is that baseline, and it answers issue 1. Issue 2 is answered by giving every token its own advantage (§5.4).
+*(Expanding on why subtracting $V$ is allowed:)* the policy gradient is $\mathbb E[\nabla\log\pi_\theta(a_t\mid s_t)\,R_t]$. Subtracting any baseline that depends only on the state leaves its expectation unchanged, because $\mathbb E_{a\sim\pi}[\nabla\log\pi(a\mid s)] = \nabla\sum_a\pi(a\mid s) = \nabla 1 = 0$. But a good baseline greatly reduces the variance. The critic is that baseline, and it answers issue 1. Issue 2 is answered by giving every token its own advantage ([[#5.4 Step 3 — Value targets and the advantage|§5.4]]).
 
 ---
 
@@ -491,14 +491,14 @@ $$\mathcal L_V(\phi) = \mathbb E_t\Big[\big(V_\phi(s_t) - R_t\big)^2\Big]$$
 | Model | Role | Updated? |
 |---|---|---|
 | $\pi_\theta$ | the policy being trained | **yes**, $\theta$ |
-| $r_\psi(x, y)$ | reward model (§3) | no, frozen |
+| $r_\psi(x, y)$ | reward model ([[#3. The Reward Model\|§3]]) | no, frozen |
 | $\pi_{\text{ref}} = \theta_{\text{SFT}}$ | reference for the KL penalty | no, fixed |
 | $\pi_\theta^{\text{old}}$ | the policy that generated the current batch | copied from $\pi_\theta$ at each outer step |
-| $V_\phi$ | value model, for the advantage (§5.4) | **yes**, $\phi$ |
+| $V_\phi$ | value model, for the advantage ([[#5.4 Step 3 — Value targets and the advantage\|§5.4]]) | **yes**, $\phi$ |
 
 Prompts come from the alignment dataset, $x \sim \mathcal D_{\text{alignment}}$ (the prompt pool $\mathcal D_p$).
 
-![[03 - Attachments/ATML_L8_ppo_loops.png|550]]
+![[ATML_L8_ppo_loops.svg|550]]
 
 *Outer optimization: over new batches of prompts $x^{(1)}, x^{(2)}, \dots$. Inner optimization: several gradient steps on mini-batches of the **same** prompts.*
 
@@ -517,18 +517,18 @@ Reusing each batch for several updates is what makes PPO sample-efficient. Gener
 - The final value, $1.9$, becomes $\pi_\theta^{\text{old}}$ for the next outer step.
 - Throughout, $r_\psi$ and $\pi_{\text{ref}} = \theta_{\text{SFT}}$ never change.
 
-### 5.2 Step 1: Generate trajectories
+### 5.2 Step 1 — Generate trajectories
 
-![[03 - Attachments/ATML_L8_ppo_rollout_scoring.png|600]]
+![[ATML_L8_ppo_rollout_scoring.svg|600]]
 
-*Your Lecture 12 sketch. Top: the outer/inner loop, where each block holds $\pi_\theta^{\text{old}}, V_\phi^{\text{old}}$ handed on from the previous block, plus the frozen $r_\psi$ and $\pi_\theta^{\text{ref}}$ (starred). Bottom: prompt $x_i$ → $\pi_\theta^{\text{old}}$ → tokens $y_1, y_2, \dots$ until $t = T_i$. Each token is sampled from $\pi_\theta^{\text{old}}(y \mid x_i, y_{<t})$, a distribution over the vocabulary of size $|V|$.*
+*Your [[ATML Lec 12.pdf|Lecture 12]] sketch. Top: the outer/inner loop, where each block holds $\pi_\theta^{\text{old}}, V_\phi^{\text{old}}$ handed on from the previous block, plus the frozen $r_\psi$ and $\pi_\theta^{\text{ref}}$ (starred). Bottom: prompt $x_i$ → $\pi_\theta^{\text{old}}$ → tokens $y_1, y_2, \dots$ until $t = T_i$. Each token is sampled from $\pi_\theta^{\text{old}}(y \mid x_i, y_{<t})$, a distribution over the vocabulary of size $|V|$.*
 
 The professor's notes make the batch structure explicit:
 - **Prompts per batch:** $B$, with $(x_1, x_2, \dots, x_B) \sim \mathcal D_p$.
 - **Roll-outs:** $K$. Each prompt $x_b$ is fed to $\pi_\theta^{\text{old}}$ $K$ times to get $K$ completions.
 - **Trajectories:** $N = K \times B$ in total, $(\tau_1, \tau_2, \dots, \tau_N)$, where $\tau_i$ is the $i$-th trajectory, of length $T_i$.
 
-![[03 - Attachments/ATML_L8_rollouts.png|620]]
+![[ATML_L8_rollouts.svg|620]]
 
 *$B$ prompts, each expanded into $K$ roll-outs by $\pi_\theta^{\text{old}}$, give $N = KB$ trajectories.*
 
@@ -544,9 +544,9 @@ Both log-probabilities come from the softmax distribution of the respective mode
 > [!note] Index convention
 > The professor's cached state is $s_{i,t} = (x_i, y_{i,\le t})$, with action $y_{i,t+1}$. The rest of this note uses $s_{i,t} = (x_i, y_{i,<t})$ with action $y_{i,t}$. It is the same thing, shifted by one index.
 
-### 5.3 Step 2: Score trajectories and build the per-token reward
+### 5.3 Step 2 — Score trajectories and build the per-token reward
 
-The reward model scores the whole trajectory once, $\tau_i \to r_\psi(x, y) \to r_i$, e.g. $r_\psi(\tau_i) = 0.8$. This is an **outcome reward** of the kind produced by an **ORM** (§3.5): one sparse number per response, the **sequence score**. PPO works per token, so the score has to be turned into a per-token reward $r_{i,t}$.
+The reward model scores the whole trajectory once, $\tau_i \to r_\psi(x, y) \to r_i$, e.g. $r_\psi(\tau_i) = 0.8$. This is an **outcome reward** of the kind produced by an **ORM** ([[#3.5 Sparse rewards, ORMs and PRMs|§3.5]]): one sparse number per response, the **sequence score**. PPO works per token, so the score has to be turned into a per-token reward $r_{i,t}$.
 
 **The professor's (and the DVLM) version** builds the **per-token reward** from three parts:
 
@@ -558,9 +558,9 @@ $$\boxed{\text{total per-step reward:}\quad r_{i,t} = r^{\text{task}}_{i,t} + r^
 
 Here $a_t$ is the sampled token's index at step $t$. $r^{\text{other}}$ collects other dense terms, such as toxicity or length penalties. The DVLM notes write the KL term with $\pi_\theta$ in place of $\pi_\theta^{\text{old}}$. The two are equal when the reward is computed, since the rollout is generated with $\pi_\theta = \pi_\theta^{\text{old}}$.
 
-The penalty is the per-token version of the KL term in §4.3. Summed over the tokens of a sampled response, $\log(\pi_\theta/\pi_{\text{ref}})$ is an estimate of $D_{\text{KL}}(\pi_\theta \| \pi_{\text{ref}})$. Every token that the policy makes more likely than the reference would is taxed.
+The penalty is the per-token version of the KL term in [[#4.3 From the base objective to the KL-regularized objective|§4.3]]. Summed over the tokens of a sampled response, $\log(\pi_\theta/\pi_{\text{ref}})$ is an estimate of $D_{\text{KL}}(\pi_\theta \| \pi_{\text{ref}})$. Every token that the policy makes more likely than the reference would is taxed.
 
-**The Lecture 12 version** broadcasts the outcome score to every token and adds other per-token terms:
+**The [[ATML Lec 12.pdf|Lecture 12]] version** broadcasts the outcome score to every token and adds other per-token terms:
 
 $$r_{i,t} = \underbrace{r_\psi(\tau_i)}_{\text{broadcast}} + r^{\text{others}}_{i,t}, \qquad r^{\text{others}}_{i,t} = r^{\text{help}}_{i,t} + r^{\text{harm}}_{i,t} + r^{\text{honest}}_{i,t} + r^{D}_{i,t}$$
 
@@ -569,13 +569,13 @@ $$r^{D}_{i,t} = D_{\text{KL}}\big(\pi_\theta^{\text{old}}(y_t)\,\|\,\pi_\theta^{
 Here the HHH terms are separate per-token rewards for helpfulness, harmlessness and honesty.
 
 > [!warning] Possible source inconsistency
-> $r^D$ is a *penalty* for drifting from the reference, so it should enter with a negative weight, $-\beta\, D_{\text{KL}}$, as in the professor's form above. As written in the Lecture 12 notes it is added, which would *reward* drift.
+> $r^D$ is a *penalty* for drifting from the reference, so it should enter with a negative weight, $-\beta\, D_{\text{KL}}$, as in the professor's form above. As written in the [[ATML Lec 12.pdf|Lecture 12]] notes it is added, which would *reward* drift.
 
-### 5.4 Step 3: Value targets and the advantage
+### 5.4 Step 3 — Value targets and the advantage
 
 The state at token $t$ is $s_{i,t} = \{x_i, y_{<t}\}$. The **advantage** $A_{i,t}$ measures how much better generating the current token turned out than expected, taking the future tokens into account. It is positive if this token led somewhere better than usual, negative if worse. The DVLM notes phrase it as: "from this point, was the sampled continuation better or worse than the critic expected?"
 
-The value model $V_\phi(s_{i,t})$ (the **critic**, §4.1) predicts the expected future reward from state $s_{i,t}$. It takes $r_{i,t}$ and $s_{i,t}$ and produces $A_{i,t}$, and it is trained alongside $\pi_\theta$. Your Lecture 12 notes list two drawbacks:
+The value model $V_\phi(s_{i,t})$ (the **critic**, [[#4.1 The four models at the policy-optimization stage|§4.1]]) predicts the expected future reward from state $s_{i,t}$. It takes $r_{i,t}$ and $s_{i,t}$ and produces $A_{i,t}$, and it is trained alongside $\pi_\theta$. Your [[ATML Lec 12.pdf|Lecture 12]] notes list two drawbacks:
 - **"Uses non-causality":** to judge token $t$, the critic must estimate rewards from tokens not yet generated. *(Interpretation of the note.)*
 - **Unstable training:** the policy is trained against a critic that is itself still learning.
 
@@ -613,7 +613,7 @@ The value target $V^{GAE}$ is also called the **$\lambda$-return**. $\lambda \in
 At $\lambda = 0$ the advantage is just $\delta_{i,t}$. At $\lambda = 1$ the $V^{\text{old}}$ terms telescope, leaving the MC return minus $V^{\text{old}}(s_{i,t})$.
 
 > [!warning] Possible source inconsistency
-> - The Lecture 12 notes write the GAE weight as $(\gamma\lambda)$ without the exponent $l$. GAE's weights decay geometrically, so the weight is $(\gamma\lambda)^l$, as in the professor's notes.
+> - The [[ATML Lec 12.pdf|Lecture 12]] notes write the GAE weight as $(\gamma\lambda)$ without the exponent $l$. GAE's weights decay geometrically, so the weight is $(\gamma\lambda)^l$, as in the professor's notes.
 > - The professor writes the $\lambda$-return with $s_{i,t+1}$ on the left, $V^{GAE}_\phi(s_{i,t+1}) = V^{\text{old}}_\phi(s_{i,t}) + A^{GAE}_{i,t}$. Both sides refer to the same state $s_{i,t}$, as his worked example below uses.
 
 **Worked example (the professor's).** $N = 1$, $T = 3$ and $\gamma = 1$. The observed per-token rewards are $r_1 = 0.05$, $r_2 = -0.02$, $r_3 = 1.6$, and the current critic snapshot predicts $V^{\text{old}}(s_1) = 1.5$, $V^{\text{old}}(s_2) = 1.55$, $V^{\text{old}}(s_3) = 1.45$.
@@ -637,7 +637,7 @@ $\lambda$ interpolates: as $\lambda \to 1$ the targets approach MC, and as $\lam
 
 **Summary of PPO's advantage:** it is **absolute, per-token, learned** (through the value model), and **state-dependent**. Different tokens of the same response get different advantages.
 
-### 5.5 Step 4: The probability ratio
+### 5.5 Step 4 — The probability ratio
 
 The inputs to the PPO update are:
 - the collected trajectories $\tau_i = \{(s_{i,t}, y_{i,t})\}$, $i = 1, \dots, N$, generated by the **behaviour policy** $\pi_\theta^{\text{old}}$;
@@ -661,13 +661,13 @@ It is the probability of taking action $a_t$ under the new policy $\pi_\theta$ v
 
 **Goal:** if $a_t$ was surprisingly good, $\tilde A_{i,t} > 0$ (it did better than expected), and we want $\rho_{i,t}$ high, i.e. increase its probability. If $\tilde A_{i,t} < 0$ (it did worse), decrease it. The two probabilities can be very different (e.g. $0.999$ vs $0.001$), so the ratio can blow up toward $\infty$ (or collapse toward $0$). That is why it gets clipped in step 6.
 
-### 5.6 Steps 5–6: From the surrogate to TRPO to the clipped objective
+### 5.6 Steps 5–6 — From the surrogate to TRPO to the clipped objective
 
 **Step 5: the unclipped surrogate (CPI).** From $\rho_{i,t}$ and $A_{i,t}$, form the objective
 
 $$\boxed{\mathcal L_{CPI}(\theta) = \mathbb E_t\big[\rho_{i,t}(\theta)\,A_{i,t}\big] = \frac1U\sum_{i=1}^{N}\sum_{t=1}^{T_i}\rho_{i,t}(\theta)\,A_{i,t}}$$
 
-$A$ is a constant here (computed before the update), and the objective is maximized to get $\theta$. CPI stands for **Conservative Policy Iteration**, the method this surrogate comes from. Your Lecture 12 notes call it the **policy-gradient (PG) surrogate**, $\mathcal L_{PG} = \rho A$, and label PG "proximal gradient"; in PPO it stands for policy gradient. *(Expanding on why it is the right objective:)* at $\theta = \theta^{\text{old}}$ its gradient equals the policy gradient, $\nabla_\theta\rho = \nabla_\theta\log\pi_\theta$ there. So near the old policy, maximizing $\rho A$ is following the policy gradient.
+$A$ is a constant here (computed before the update), and the objective is maximized to get $\theta$. CPI stands for **Conservative Policy Iteration**, the method this surrogate comes from. Your [[ATML Lec 12.pdf|Lecture 12]] notes call it the **policy-gradient (PG) surrogate**, $\mathcal L_{PG} = \rho A$, and label PG "proximal gradient"; in PPO it stands for policy gradient. *(Expanding on why it is the right objective:)* at $\theta = \theta^{\text{old}}$ its gradient equals the policy gradient, $\nabla_\theta\rho = \nabla_\theta\log\pi_\theta$ there. So near the old policy, maximizing $\rho A$ is following the policy gradient.
 
 Maximizing it does two things:
 - if $A > 0$: push $\rho_{i,t}$ up;
@@ -681,7 +681,7 @@ $$\max_\theta\;\mathbb E_t\big[\rho_{i,t}(\theta)A_{i,t}\big]\;\;\text{s.t.}\;\;
 
 $$\Longrightarrow\quad \mathcal L_{TRPO}(\theta) = \mathbb E_t\Big[\rho_{i,t}(\theta)A_{i,t} - \beta\,\text{KL}\big(\pi_\theta^{\text{old}}\,\|\,\pi_\theta\big)\Big]$$
 
-The penalty form has a **hard-to-tune $\beta$**. *(Original TRPO actually keeps the hard constraint and solves it with a second-order (conjugate-gradient) step plus a line search. That is accurate but expensive, which is the other motivation for PPO.)* Note that this KL is to $\pi^{\text{old}}$, the previous iterate. The RLHF KL of §4.3 is to $\pi_{\text{ref}}$, the SFT model.
+The penalty form has a **hard-to-tune $\beta$**. *(Original TRPO actually keeps the hard constraint and solves it with a second-order (conjugate-gradient) step plus a line search. That is accurate but expensive, which is the other motivation for PPO.)* Note that this KL is to $\pi^{\text{old}}$, the previous iterate. The RLHF KL of [[#4.3 From the base objective to the KL-regularized objective|§4.3]] is to $\pi_{\text{ref}}$, the SFT model.
 
 **Step 6: Proximal PO (PPO)** gets the trust region with a cheap clip instead:
 
@@ -691,7 +691,7 @@ $$\boxed{\mathcal L_{\text{clip}}(\theta) = \mathbb E_t\Big[\min\Big(\underbrace
 - $\min(a, b)$ takes the smaller of the clipped and unclipped objectives: the worst case, to be cautious. The final objective is a **lower bound on the unclipped objective** The min makes the objective **pessimistic**: it takes the clipped value only when clipping would *reduce* the objective.
 - When $\theta$ stays close to $\theta^{\text{old}}$, $\mathcal L_{\text{clip}}(\theta) = \mathcal L_{CPI}(\theta)$. As $\theta$ moves away, the two differ.
 
-![[03 - Attachments/ATML_L8_clip_regions.png|640]]
+![[ATML_L8_clip_regions.svg|640]]
 
 *The professor's plots of $\mathcal L_{\text{clip}}$ against $\rho$, with the six regions numbered. $\rho = 1$ (the dot) is the starting point of optimization. For $A > 0$ the line rises until $1+\epsilon$ and is flat after (region 5). For $A < 0$ it is flat below $1-\epsilon$ (region 4) and falls after.*
 
@@ -711,18 +711,18 @@ How to read it:
 - In regions 3 and 6 the policy has moved the *wrong* way. The min keeps the unclipped line, so the full gradient pulls it back, and a move that makes things worse is never hidden.
 - Flat parts have zero gradient, so a token whose ratio has already moved past the bound stops pushing.
 
-![[03 - Attachments/ATML_L8_ppo_clip_objective.png|650]]
+![[ATML_L8_ppo_clip_objective.svg|650]]
 
 *The same clipped objective (blue) drawn against the ratio. For $A > 0$, the gain stops once $\rho > 1 + \epsilon$: no extra reward for making a good token even more likely in one step. For $A < 0$, it stops once $\rho < 1 - \epsilon$: no extra reward for suppressing a bad token further.*
 
 > [!warning] Possible source inconsistency
-> 1. The Lecture 12 notes write $\min\big(\rho A, \text{clip}(\rho, 1-\epsilon, 1+\epsilon)\big)$, without the $A$ multiplying the clip term. The professor's notes and the DVLM notes multiply both terms by $A$.
-> 2. The hand-drawn loss sketches in Lecture 12 don't match the standard shape. As a loss to minimize ($-\mathcal L^{\text{clip}}$):
+> 1. The [[ATML Lec 12.pdf|Lecture 12]] notes write $\min\big(\rho A, \text{clip}(\rho, 1-\epsilon, 1+\epsilon)\big)$, without the $A$ multiplying the clip term. The professor's notes and the DVLM notes multiply both terms by $A$.
+> 2. The hand-drawn loss sketches in [[ATML Lec 12.pdf|Lecture 12]] don't match the standard shape. As a loss to minimize ($-\mathcal L^{\text{clip}}$):
 >    - for $A > 0$ it decreases up to $1 + \epsilon$ and is flat after;
 >    - for $A < 0$ it is flat below $1 - \epsilon$ and increases after.
 >
 >    The plots above show the objective (maximized), which is the mirror image.
-> 3. The red note in Lecture 12 marks $\rho = 1$ as "$\pi_\theta^{\text{old}} = \pi_\theta^{\text{ref}}$". $\rho = 1$ means $\pi_\theta = \pi_\theta^{\text{old}}$. The two coincide with $\pi_{\text{ref}}$ only at the very first step, when all three equal $\theta_{\text{SFT}}$.
+> 3. The red note in [[ATML Lec 12.pdf|Lecture 12]] marks $\rho = 1$ as "$\pi_\theta^{\text{old}} = \pi_\theta^{\text{ref}}$". $\rho = 1$ means $\pi_\theta = \pi_\theta^{\text{old}}$. The two coincide with $\pi_{\text{ref}}$ only at the very first step, when all three equal $\theta_{\text{SFT}}$.
 
 ### 5.7 The complete PPO loss
 
@@ -736,13 +736,13 @@ $$\boxed{\mathcal L_{PPO}(\theta, \phi) = -\mathcal L_{\text{clip}}(\theta) + \m
 | $\mathcal L_{KL}(\theta)$ *(optional)* | $\frac1U\sum_{i,t}\text{KL}(\pi_\theta\,\|\,\pi_{\text{ref}})$ | monitors (and penalizes) the per-token KL to the SFT reference |
 | $\mathcal L_{ENT}(\theta)$ *(optional)* | $\frac1U\sum_{i,t}H\big(\pi_\theta(\cdot\mid s_{i,t})\big)$ | rewards entropy; discourages premature collapse of each token's distribution |
 
-*(Expanding on this:)* implementations weight the value and entropy terms with coefficients, e.g. $c_1\mathcal L_V - c_2\mathcal L_{ENT}$. The KL to $\pi_{\text{ref}}$ is put **either** into the per-token reward (§5.3) **or** into the loss, usually not both.
+*(Expanding on this:)* implementations weight the value and entropy terms with coefficients, e.g. $c_1\mathcal L_V - c_2\mathcal L_{ENT}$. The KL to $\pi_{\text{ref}}$ is put **either** into the per-token reward ([[#5.3 Step 2 — Score trajectories and build the per-token reward|§5.3]]) **or** into the loss, usually not both.
 
 This is **RLHF with PPO**, a leading policy-gradient method: an **actor–critic policy gradient with a clipped trust-region surrogate**.
 
 **Full-batch vs sequence-minibatch.** The average $\frac1U\sum_{i=1}^N\sum_{t=1}^{T_i}$ runs over every token of every trajectory: **full-batch PPO**. In practice each inner step uses a mini-batch over a subset of the trajectories: **sequence-minibatch PPO**.
 
-![[03 - Attachments/ATML_L8_ppo_pipeline.png|640]]
+![[ATML_L8_ppo_pipeline.svg|640]]
 
 *The PPO data flow:*
 - *$x$ → $\pi_\theta$ → $(x, y)$.*
@@ -785,9 +785,9 @@ $$\text{loss} = -\text{final score} + \beta\,\text{KL}(\pi_\theta\,\|\,\pi_{\tex
 
 ## 6. Group Relative Policy Optimization (GRPO)
 
-PPO's advantage needs a value model as large as the LLM itself, which is costly, unstable and must look ahead (§5.4, §5.8). **GRPO** (Group Relative Policy Optimization) replaces the $V_\phi(\cdot)$ model with a **group (per-prompt) baseline**, computed from multiple roll-outs of the same prompt. This changes what the advantage means.
+PPO's advantage needs a value model as large as the LLM itself, which is costly, unstable and must look ahead ([[#5.4 Step 3 — Value targets and the advantage|§5.4]], [[#5.8 Problems with PPO, and a one-token example|§5.8]]). **GRPO** (Group Relative Policy Optimization) replaces the $V_\phi(\cdot)$ model with a **group (per-prompt) baseline**, computed from multiple roll-outs of the same prompt. This changes what the advantage means.
 
-### 6.1 What changes: the advantage
+### 6.1 What changes — the advantage
 
 | | PPO | GRPO |
 |---|---|---|
@@ -796,7 +796,7 @@ PPO's advantage needs a value model as large as the LLM itself, which is costly,
 | Source | learned (value model) | **not learned**: computed from rewards |
 | State dependence | depends on $s_{i,t}$ | **state-independent** |
 
-The question changes from "how good is this token compared with what the critic expected?" to "among sibling completions sampled from the same prompt, was this one above or below the group average?" The group baseline **replaces the token-level critic advantage** $A_{i,t} = V^{GAE}_\phi(s_{i,t}) - V^{\text{old}}_\phi(s_{i,t})$ of §5.4.
+The question changes from "how good is this token compared with what the critic expected?" to "among sibling completions sampled from the same prompt, was this one above or below the group average?" The group baseline **replaces the token-level critic advantage** $A_{i,t} = V^{GAE}_\phi(s_{i,t}) - V^{\text{old}}_\phi(s_{i,t})$ of [[#5.4 Step 3 — Value targets and the advantage|§5.4]].
 
 ### 6.2 The GRPO procedure and objective
 
@@ -813,14 +813,14 @@ $A_{b,k}$ is the advantage of the $k$-th roll-out in group $b$, called the **per
 - The **winners** in a group, all roll-outs with reward $\ge \mu_b$, get a positive advantage.
 - The **losers** get a negative one.
 
-![[03 - Attachments/ATML_L8_grpo_illustration.png|660]]
+![[ATML_L8_grpo_illustration.svg|660]]
 
 *One prompt $x_b$ gives $K = 4$ completions of different lengths. $r_\psi$ scores each, the group computation turns the scores into advantages $A_1, \dots, A_4$, and each $A_k$ is **broadcast to all tokens** of completion $k$: $A_{k,t} = A_k$.*
 
 > [!note] Mean-only vs normalized advantage
-> The professor's GRPO subtracts the group mean only. Your Lecture 12 notes (and the original GRPO paper) also divide by the group's standard deviation:
+> The professor's GRPO subtracts the group mean only. Your [[ATML Lec 12.pdf|Lecture 12]] notes (and the original GRPO paper) also divide by the group's standard deviation:
 > $$A_{k,t} = \tilde r_k = \frac{r_k - \bar r}{\sigma(r)}$$
-> Dividing by $\sigma$ keeps the advantages on a comparable scale across prompts of different difficulty. But it also up-weights prompts whose rewards barely differ, which is one reason Dr. GRPO (§6.4) drops it. Lecture 12 writes the index as $i$ and, as in §5.6, leaves $A$ off the clip term. The index is renamed $k$ here so it doesn't clash with the trajectory index $i$ of PPO, and $A$ is restored on the clip term.
+> Dividing by $\sigma$ keeps the advantages on a comparable scale across prompts of different difficulty. But it also up-weights prompts whose rewards barely differ, which is one reason Dr. GRPO ([[#6.4 Fixes — DAPO and Dr. GRPO|§6.4]]) drops it. [[ATML Lec 12.pdf|Lecture 12]] writes the index as $i$ and, as in [[#5.6 Steps 5–6 — From the surrogate to TRPO to the clipped objective|§5.6]], leaves $A$ off the clip term. The index is renamed $k$ here so it doesn't clash with the trajectory index $i$ of PPO, and $A$ is restored on the clip term.
 
 **The GRPO loss for one prompt** is PPO's clipped surrogate with the sequence-level advantage, plus a per-token KL penalty to the SFT reference:
 
@@ -828,7 +828,7 @@ $$\boxed{\mathcal L_{GRPO}(\theta) = -\frac1K\sum_{k=1}^{K}\frac{1}{T_k}\sum_{t=
 
 Here $k$ is the completion index (PPO used $i$, the trajectory index) and $t$ the token index. The sequence-level advantage $A_{k,t} = A_k$ is broadcast to all tokens of the completion. **Each sequence contributes its mean token loss** (the $1/T_k$ factor), and all sequences are then averaged (the $1/K$). Putting the KL in the loss, rather than in the reward as PPO does, is the usual choice in GRPO. The DVLM version writes the same thing as an objective to maximize: $\mathbb E_x\big[\frac1K\sum_k\frac1{T_k}\sum_t\min(\cdot)\big] - \beta D_{\text{KL}}(\pi_\theta \| \pi_{\text{ref}})$.
 
-![[03 - Attachments/ATML_L8_grpo_pipeline.png|660]]
+![[ATML_L8_grpo_pipeline.svg|660]]
 
 *GRPO's data flow:*
 - *$x$ → $\pi_\theta$ → $K$ completions $y_1, \dots, y_K$.*
@@ -854,7 +854,7 @@ The $1/T_k$ factor causes the **length bias** (a lack of length invariance) of G
 
 So GRPO tends to produce increasingly long sequences, especially for incorrect outputs: an **optimization bias in GRPO**.
 
-### 6.4 Fixes: DAPO and Dr. GRPO
+### 6.4 Fixes — DAPO and Dr. GRPO
 
 **DAPO** switches to **token-level normalization**. All tokens in the group are averaged together, with no per-sequence $1/T_k$ factor:
 
@@ -866,16 +866,16 @@ Every token now has the same weight $A_k / \sum_j T_j$, whatever the length of i
 
 $$\mathcal L_{\text{Dr.GRPO}}(\theta) \propto -\frac{1}{T_{\max}}\frac1K\sum_{k}\sum_{t}\ell_{k,t}$$
 
-*(The professor writes the constant as $L$; it is renamed $T_{\max}$ here, since $L$ already means the number of layers and the loss.)* *(Expanding on this:)* Dr. GRPO ("GRPO Done Right") also removes the division by the group's standard deviation. That is the mean-only advantage the professor uses in §6.2.
+*(The professor writes the constant as $L$; it is renamed $T_{\max}$ here, since $L$ already means the number of layers and the loss.)* *(Expanding on this:)* Dr. GRPO ("GRPO Done Right") also removes the division by the group's standard deviation. That is the mean-only advantage the professor uses in [[#6.2 The GRPO procedure and objective|§6.2]].
 
 ---
 
 ## 7. Direct Preference Optimization (DPO)
 
-### 7.1 Motivation: a simple objective behind a complicated pipeline
+### 7.1 Motivation — a simple objective behind a complicated pipeline
 
-RLHF solves the simple core objective of §4.3 with a very complicated pipeline. It has two main bottlenecks:
-1. **The reward model $r_\psi(x, y)$:** a separate network to train, with the limitations of §3.6.
+RLHF solves the simple core objective of [[#4.3 From the base objective to the KL-regularized objective|§4.3]] with a very complicated pipeline. It has two main bottlenecks:
+1. **The reward model $r_\psi(x, y)$:** a separate network to train, with the limitations of [[#3.6 Two limitations of the reward model|§3.6]].
 2. **Getting the advantage:** a value model (PPO) or many rollouts (GRPO), plus sampling during training.
 
 DPO asks: **can the policy be optimized directly on the preference data, with no reward model and no RL?** The pipeline becomes
@@ -887,21 +887,21 @@ Here $y^+$ is preferred over $y^-$ by a human annotator. **The idea:**
 - use $\mathcal D_{Pr}$ directly as a supervised signal for training;
 - **treat $\theta_{\text{SFT}}$ as a hidden reward model**.
 
-The DVLM notes put it as widening the probability gap between the winning and the rejected response directly, measured relative to $\pi_{\text{ref}}$. Your Lecture 13 notes call it **offline RL**: there is **no sampling from the LM policy** during training.
+The DVLM notes put it as widening the probability gap between the winning and the rejected response directly, measured relative to $\pi_{\text{ref}}$. Your [[ATML Lec 13.pdf|Lecture 13]] notes call it **offline RL**: there is **no sampling from the LM policy** during training.
 
 ### 7.2 The DPO pipeline and loss
 
-![[03 - Attachments/ATML_L8_dpo_pipeline.png|620]]
+![[ATML_L8_dpo_pipeline.svg|620]]
 
 *Each triple $(x, y^+, y^-)$ goes through both the frozen reference model and the policy model. The four log-probabilities form two log-ratios, $a$ for the winner and $b$ for the loser. The loss is $-\log\sigma(a - b)$, and its gradient updates only $\pi_\theta$.*
 
-Start from the reward-model loss of §3.3, $\mathcal L_{RM}(\psi) = -\mathbb E_{(x, y^+, y^-)}\big[\log\sigma(r_\psi(x, y^+) - r_\psi(x, y^-))\big]$. DPO directly integrates $y^+ \succ y^-$ into its loss by putting a **KL-style log-ratio** in place of each reward:
+Start from the reward-model loss of [[#3.3 The Bradley–Terry model and the reward loss|§3.3]], $\mathcal L_{RM}(\psi) = -\mathbb E_{(x, y^+, y^-)}\big[\log\sigma(r_\psi(x, y^+) - r_\psi(x, y^-))\big]$. DPO directly integrates $y^+ \succ y^-$ into its loss by putting a **KL-style log-ratio** in place of each reward:
 
 $$a = z_1 = \beta\log\frac{\pi_\theta(y^+\mid x)}{\pi_{\text{ref}}(y^+\mid x)}, \qquad b = z_2 = \beta\log\frac{\pi_\theta(y^-\mid x)}{\pi_{\text{ref}}(y^-\mid x)}$$
 
 $$\boxed{\mathcal L_{\text{DPO}}(\theta) = -\,\mathbb E_{(x, y^+, y^-)\sim\mathcal D_{\text{pref}}}\Big[\log\sigma(a - b)\Big]}$$
 
-$\sigma(z_1 - z_2)$ has the **same structure as the reward-model sigmoid**: $a$ and $b$ play the role of $r_\psi(x, y^+)$ and $r_\psi(x, y^-)$, and §7.3 shows this is no coincidence. The loss **increases the log-ratio in favour of $y^+$, relative to what $\pi_{\text{ref}}$ does, but not infinitely**: once $a - b$ is large the sigmoid saturates and the push fades.
+$\sigma(z_1 - z_2)$ has the **same structure as the reward-model sigmoid**: $a$ and $b$ play the role of $r_\psi(x, y^+)$ and $r_\psi(x, y^-)$, and [[#7.3 Derivation — from the RLHF objective to the DPO loss|§7.3]] shows this is no coincidence. The loss **increases the log-ratio in favour of $y^+$, relative to what $\pi_{\text{ref}}$ does, but not infinitely**: once $a - b$ is large the sigmoid saturates and the push fades.
 
 A response's log-probability is the sum of its tokens' log-probabilities, $\log\pi(y\mid x) = \sum_t \log\pi(y_t\mid x, y_{<t})$. So each term costs one forward pass and no sampling.
 
@@ -916,11 +916,11 @@ $$\boxed{\ell(\theta) = -\log\sigma(z), \qquad z = \beta\,(\Delta_\theta - \Delt
 
 $\Delta_{\text{ref}}$ is constant with respect to $\theta$. To decrease $\ell$, increase $z$, so that $\sigma(z) \to 1$, $\log(1) \to 0$ and $\mathcal L_{DPO} \to \min$.
 
-### 7.3 Derivation: from the RLHF objective to the DPO loss
+### 7.3 Derivation — from the RLHF objective to the DPO loss
 
 *(Neither set of notes derives the loss; this derivation fills in why it is right.)*
 
-**(i) The RLHF objective has a closed-form optimum.** For a fixed prompt $x$, write the §4.3 objective over distributions $\pi(\cdot\mid x)$:
+**(i) The RLHF objective has a closed-form optimum.** For a fixed prompt $x$, write the [[#4.3 From the base objective to the KL-regularized objective|§4.3]] objective over distributions $\pi(\cdot\mid x)$:
 
 $$\max_\pi\; \sum_y \pi(y\mid x)\,r(x, y) - \beta\sum_y\pi(y\mid x)\log\frac{\pi(y\mid x)}{\pi_{\text{ref}}(y\mid x)}$$
 
@@ -936,11 +936,11 @@ $$r(x, y) = \beta\log\frac{\pi^*(y\mid x)}{\pi_{\text{ref}}(y\mid x)} + \beta\lo
 
 So every reward function corresponds to an optimal policy, and the reward can be written in terms of that policy.
 
-**(iii) Substitute into Bradley–Terry; $Z$ cancels.** The BT probability (§3.3) depends only on a difference of rewards for the same prompt $x$, so the uncomputable $\beta\log Z(x)$ cancels:
+**(iii) Substitute into Bradley–Terry; $Z$ cancels.** The BT probability ([[#3.3 The Bradley–Terry model and the reward loss|§3.3]]) depends only on a difference of rewards for the same prompt $x$, so the uncomputable $\beta\log Z(x)$ cancels:
 
 $$P(y^+\succ y^-\mid x) = \sigma\Big(\beta\log\frac{\pi^*(y^+\mid x)}{\pi_{\text{ref}}(y^+\mid x)} - \beta\log\frac{\pi^*(y^-\mid x)}{\pi_{\text{ref}}(y^-\mid x)}\Big)$$
 
-**(iv) Fit the policy by maximum likelihood.** Parameterize $\pi^*$ by the policy $\pi_\theta$ and maximize the likelihood of the human preferences. The negative log-likelihood is exactly $\mathcal L_{\text{DPO}}$. The policy *is* the reward model: $\hat r_\theta(x, y) = \beta\log\frac{\pi_\theta(y\mid x)}{\pi_{\text{ref}}(y\mid x)}$ is called the **implicit reward**, and the KL constraint to $\pi_{\text{ref}}$ is built in through $\beta$. This is the precise sense in which DPO "treats $\theta_{\text{SFT}}$ as a hidden reward model" (§7.1).
+**(iv) Fit the policy by maximum likelihood.** Parameterize $\pi^*$ by the policy $\pi_\theta$ and maximize the likelihood of the human preferences. The negative log-likelihood is exactly $\mathcal L_{\text{DPO}}$. The policy *is* the reward model: $\hat r_\theta(x, y) = \beta\log\frac{\pi_\theta(y\mid x)}{\pi_{\text{ref}}(y\mid x)}$ is called the **implicit reward**, and the KL constraint to $\pi_{\text{ref}}$ is built in through $\beta$. This is the precise sense in which DPO "treats $\theta_{\text{SFT}}$ as a hidden reward model" ([[#7.1 Motivation — a simple objective behind a complicated pipeline|§7.1]]).
 
 **What the gradient does:**
 
@@ -956,7 +956,7 @@ $$\frac{\partial\ell}{\partial\log\pi_\theta(y^+\mid x)} = \frac{\partial\ell}{\
 
 $$\frac{\partial\ell}{\partial\log\pi_\theta(y^-\mid x)} = \boxed{-\beta\,(\sigma(z) - 1)}$$
 
-The second has the opposite sign because $\Delta_\theta$ contains $-\log\pi_\theta(y^-\mid x)$. Since $\sigma(b - a) = 1 - \sigma(z)$, these are the weights in the gradient of §7.3.
+The second has the opposite sign because $\Delta_\theta$ contains $-\log\pi_\theta(y^-\mid x)$. Since $\sigma(b - a) = 1 - \sigma(z)$, these are the weights in the gradient of [[#7.3 Derivation — from the RLHF objective to the DPO loss|§7.3]].
 
 **During gradient descent:**
 
@@ -973,11 +973,11 @@ $$\log\pi_\theta \leftarrow \log\pi_\theta - \eta\,\frac{\partial\ell}{\partial\
 
 That is **regularization**: the policy is not pushed further once it beats the reference by a margin. **So $\pi_\theta$ has to prefer $y^+$ more than $\pi_{\text{ref}}$ does to lower the loss.** The reference itself never receives or creates a gradient; it only sets the bar the policy's preference is measured against. *(The notes' phrase "when it starts doing PO, no push from $\pi_{\text{ref}}$" is read here this way.)*
 
-**Your Lecture 13 numbers** ($\beta = 1$):
+**Your [[ATML Lec 13.pdf|Lecture 13]] numbers** ($\beta = 1$):
 1. $\Delta_\theta = \Delta_{\text{ref}} = 0.4$, so $z = 0$, $\sigma(z) = 0.5$ and the loss is $\ln 2 \approx 0.7$. This is the value at initialization.
 2. $\Delta_\theta = 1$ and $\Delta_{\text{ref}} = 0.4$, so $z = 0.6$, $\sigma(z) = 0.65$ and the loss is $0.44$ (your notes round it to 0.4). Increasing $z$ lowers the loss.
 
-### 7.5 DPO's issues: verbosity bias and a bad reference
+### 7.5 DPO's issues — verbosity bias and a bad reference
 
 **(1) Verbosity bias: DPO produces overly long answers.** A sequence's log-probability is a sum over its tokens,
 
@@ -1002,14 +1002,14 @@ $$\mathcal L_{\text{SimPO}} = -\log\sigma\Big(\frac{\beta}{|y^+|}\log\pi_\theta(
 
 | | PPO | GRPO | DPO |
 |---|---|---|---|
-| Models (Lecture 13) | $\pi_\theta, \pi^{\text{old}}_\theta, \pi_{\text{ref}}, r_\psi, V_\phi$ | $\pi_\theta, \pi^{\text{old}}_\theta, r_\psi, \pi_{\text{ref}}$ | $\pi_\theta, \pi_{\text{ref}}$ |
+| Models ([[ATML Lec 13.pdf\|Lecture 13]]) | $\pi_\theta, \pi^{\text{old}}_\theta, \pi_{\text{ref}}, r_\psi, V_\phi$ | $\pi_\theta, \pi^{\text{old}}_\theta, r_\psi, \pi_{\text{ref}}$ | $\pi_\theta, \pi_{\text{ref}}$ |
 | Reward model | yes, frozen | yes (or a rule-based verifier) | **no**: implicit in $\pi_\theta$ |
 | Value model | yes | **no** | **no** |
 | Sampling during training | yes | yes, $K$ per prompt | **no**: offline on fixed $\mathcal D_{\text{pref}}$ |
 | Advantage | learned, per token | group-relative, per completion | none: pairwise log-ratio gap |
 | KL to $\pi_{\text{ref}}$ | shaped into the per-token reward | added to the loss | built into the loss through $\beta$ |
 | Models in memory | 4 ($\pi_\theta, \pi_{\text{ref}}, r_\psi, V_\phi$) | 3 | 2 ($\pi_\theta, \pi_{\text{ref}}$) |
-| Length issue | — | $1/T_k$ length bias (§6.3) | verbosity bias (§7.5) |
+| Length issue | — | $1/T_k$ length bias ([[#6.3 The length bias of the $1/T_k$ factor\|§6.3]]) | verbosity bias ([[#7.5 DPO's issues — verbosity bias and a bad reference\|§7.5]]) |
 | Main weakness | complex, unstable critic | needs many rollouts per prompt | can't explore beyond the dataset's responses; bad-anchor risk |
 
 *(The last row is added beyond the notes.)* ($\pi^{\text{old}}_\theta$ is a snapshot of $\pi_\theta$, so it needs no extra parameters at training time, only the cached log-probabilities.)
@@ -1025,7 +1025,7 @@ $$\mathcal L_{\text{SimPO}} = -\log\sigma\Big(\frac{\beta}{|y^+|}\log\pi_\theta(
 >
 > $$\boxed{P = 0.818,\ \mathcal L = 0.201\ \text{(unchanged after the shift)}}$$
 >
-> This is limitation 1 of §3.6: only the difference is learned.
+> This is limitation 1 of [[#3.6 Two limitations of the reward model|§3.6]]: only the difference is learned.
 
 > [!example]- Problem 2: PPO clipping
 > With $\epsilon = 0.2$, find $\mathcal L^{\text{clip}}$ and say whether the token still pushes.
@@ -1139,10 +1139,10 @@ $$\mathcal L_{\text{SimPO}} = -\log\sigma\Big(\frac{\beta}{|y^+|}\log\pi_\theta(
 >
 > $$\boxed{(a)\ [\pm0.5] \text{ or } [\pm1];\quad (b)\ A = 0 \Rightarrow \text{no gradient}}$$
 >
-> A group where every roll-out fails (or every one succeeds) teaches nothing. This matters for verifiable rewards (Lecture 9).
+> A group where every roll-out fails (or every one succeeds) teaches nothing. This matters for verifiable rewards ([[ATML_Lecture_9 - RLVR, Reasoning LLMs, and Using LLMs|Lecture 9]]).
 
 > [!example]- Problem 13: DPO gradient
-> For $\beta = 1$ and the two cases of your Lecture 13 notes, find $\partial\ell/\partial\log\pi_\theta(y^+)$.
+> For $\beta = 1$ and the two cases of your [[ATML Lec 13.pdf|Lecture 13]] notes, find $\partial\ell/\partial\log\pi_\theta(y^+)$.
 >
 > $\partial\ell/\partial\log\pi_\theta(y^+) = \beta(\sigma(z) - 1)$:
 > - case 1, $z = 0$: $0.5 - 1 = -0.5$;

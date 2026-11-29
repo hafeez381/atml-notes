@@ -24,13 +24,13 @@ aliases:
 Related: [[ATML_Lecture_3 - Discriminative, Contrastive, and Generative Models#2.7 The Transformer Layer|L3 Transformer layer]], [[Lecture_06_Decoding_KV_Cache_MQA_GQA_FlashAttention|CS5326 L6 — Decoding & KV cache]], [[RA1_Chinchilla_Cheatsheet|CS5326 RA1 — Chinchilla]]
 %% nav:end %%
 
-# ATML — Lecture 7: LLM Foundations
+# ATML — Lecture 7 — LLM Foundations
 
 ## Where This Lecture Sits
 
-*Lecture 3 built the Transformer layer as an encoder for images (ViT) and contrastive models. This lecture turns the same layer into a **language model**: a decoder that predicts the next token. Lecture 8 then takes the trained model and aligns it with what people want.*
+*[[ATML_Lecture_3 - Discriminative, Contrastive, and Generative Models|Lecture 3]] built the Transformer layer as an encoder for images (ViT) and contrastive models. This lecture turns the same layer into a **language model**: a decoder that predicts the next token. [[ATML_Lecture_8 - LLM Alignment|Lecture 8]] then takes the trained model and aligns it with what people want.*
 
-The material comes from the professor's notes "LLMs I" (pages 1–8) and your ATML Lectures 9 and 10. The professor writes token vectors as **rows** ($H \in \mathbb R^{T\times d}$); Lecture 3 wrote them as columns ($X \in \mathbb R^{D\times N}$). The two are transposes of each other, so $\text{softmax}(K^\top Q)$ in Lecture 3 becomes $\text{softmax}(QK^\top)$ here.
+The material comes from the professor's notes "LLMs I" (pages 1–8) and your ATML Lectures [[ATML Lec 9.pdf|9]] and [[ATML Lec 10.pdf|10]]. The professor writes token vectors as **rows** ($H \in \mathbb R^{T\times d}$); [[ATML_Lecture_3 - Discriminative, Contrastive, and Generative Models|Lecture 3]] wrote them as columns ($X \in \mathbb R^{D\times N}$). The two are transposes of each other, so $\text{softmax}(K^\top Q)$ in [[ATML_Lecture_3 - Discriminative, Contrastive, and Generative Models|Lecture 3]] becomes $\text{softmax}(QK^\top)$ here.
 
 ## Topic Inventory
 
@@ -45,7 +45,7 @@ The material comes from the professor's notes "LLMs I" (pages 1–8) and your AT
   - 2.3 Positional embedding and the full pipeline
 - 3. The Decoder-Only Transformer Layer
   - 3.1 Self-attention as a weighted sum of values
-  - 3.2 Where the weights come from: queries and keys
+  - 3.2 Where the weights come from — queries and keys
   - 3.3 Multi-head causal self-attention
   - 3.4 Output projection, residuals, LayerNorm and the MLP
   - 3.5 The KV cache
@@ -97,9 +97,9 @@ $$\boxed{P_\theta(x_{1:T}) = \prod_{t=1}^{T} P_\theta(x_t \mid x_{<t})}$$
 
 Each factor is the probability of generating token $x_t$ once the model has seen every earlier token. The professor writes the same thing shifted by one index, $P_\theta(x_{1:T}) = \prod_{t=1}^{T-1}P_\theta(x_{t+1}\mid x_{\le t})$: the model at position $t$ predicts token $x_{t+1}$. Both forms are used below.
 
-Training is next-token prediction (NTP) with **teacher forcing** (§4.2): every position sees the true prefix $x_{\le t}$ and predicts $x_{t+1}$, so all $T$ positions are trained in one parallel pass.
+Training is next-token prediction (NTP) with **teacher forcing** ([[#4.2 Worked example and teacher forcing|§4.2]]): every position sees the true prefix $x_{\le t}$ and predicts $x_{t+1}$, so all $T$ positions are trained in one parallel pass.
 
-![[03 - Attachments/ATML_L7_ar_llm.png|560]]
+![[ATML_L7_ar_llm.svg|560]]
 
 *Generation is a loop. Starting from $\langle\text{bos}\rangle$, the model produces one token; that token is fed back in as input (the coloured arrows) to produce the next, and so on.*
 
@@ -107,9 +107,9 @@ Training is next-token prediction (NTP) with **teacher forcing** (§4.2): every 
 
 ### 1.3 Discrete diffusion LLMs
 
-Your Lecture 9 notes contrast AR models with **discrete diffusion LLMs (dLLMs)**, which attack exactly that bottleneck.
+Your [[ATML Lec 9.pdf|Lecture 9]] notes contrast AR models with **discrete diffusion LLMs (dLLMs)**, which attack exactly that bottleneck.
 
-![[03 - Attachments/ATML_L7_dllm.png|480]]
+![[ATML_L7_dllm.svg|480]]
 
 *A **corruption process** replaces random tokens with $\langle\text{MASK}\rangle$ ("The cat sat on the mat" → "⟨MASK⟩ ⟨MASK⟩ sat on ⟨MASK⟩ mat"). The LLM is trained to restore the original sentence.*
 
@@ -148,9 +148,9 @@ The **tokenizer** turns a raw text sequence $X$ into a sequence of tokens $x_{1:
 | Token | Role |
 |---|---|
 | $\langle\text{bos}\rangle$, $\langle\text{eos}\rangle$ | beginning / end of sequence |
-| $\langle\text{bor}\rangle$, $\langle\text{eor}\rangle$ | beginning / end of a response (used in SFT, Lecture 8) |
-| $\langle\text{PAD}\rangle$ | filler so sequences in a batch have equal length (§4.3) |
-| $\langle\text{start thinking}\rangle$ | opens the hidden reasoning trace in reasoning LLMs (Lecture 9) |
+| $\langle\text{bor}\rangle$, $\langle\text{eor}\rangle$ | beginning / end of a response (used in SFT, [[ATML_Lecture_8 - LLM Alignment\|Lecture 8]]) |
+| $\langle\text{PAD}\rangle$ | filler so sequences in a batch have equal length ([[#4.3 Batching, padding and the loss mask\|§4.3]]) |
+| $\langle\text{start thinking}\rangle$ | opens the hidden reasoning trace in reasoning LLMs ([[ATML_Lecture_9 - RLVR, Reasoning LLMs, and Using LLMs\|Lecture 9]]) |
 
 ### 2.2 Embedding lookup
 
@@ -170,9 +170,9 @@ $$\boxed{H^{(0)} = E + P \in \mathbb R^{T\times d}}$$
 
 $P$ is either **learnable** (one trained vector per position) or **RoPE** (rotary positional embedding). RoPE is not actually added to $E$: it rotates the query and key vectors inside attention by angles proportional to position, so the score $\langle q_t, k_u\rangle$ depends only on the offset $t - u$. See [[Lecture_03_From_Sinusoidal_Limitations_to_RoPE|CS5326 Lecture 3]] for the full derivation.
 
-![[03 - Attachments/ATML_L7_pipeline.png|620]]
+![[ATML_L7_pipeline.svg|620]]
 
-*The whole decoder-only LLM, from your Lecture 10 notes:*
+*The whole decoder-only LLM, from your [[ATML Lec 10.pdf|Lecture 10]] notes:*
 - *Raw text → tokenizer (invertible) → tokens $x_{1:T}$.*
 - *Embedding look-up table $W_E[\cdot]$ → $E$ ($T\times d$).*
 - *Positional encoding → $H^{(0)} = E + P$.*
@@ -189,7 +189,7 @@ The $L$ layers transform $H^{(0)}$ into $\bar H$:
 
 $$H^{(0)} \to \text{Layer }1 \to H^{(1)} \to \cdots \to H^{(l-1)} \to \text{Layer }l \to H^{(l)} \to \cdots \to \text{Layer }L \to H^{(L)} \to \text{LN} \to \bar H$$
 
-Every $H^{(l)}$ is $T\times d$: the layers never change the shape. Your Lecture 9 notes build attention up from scratch before the professor's full equations; the same order is followed here.
+Every $H^{(l)}$ is $T\times d$: the layers never change the shape. Your [[ATML Lec 9.pdf|Lecture 9]] notes build attention up from scratch before the professor's full equations; the same order is followed here.
 
 ### 3.1 Self-attention as a weighted sum of values
 
@@ -214,7 +214,7 @@ The weight matrix has three properties:
 2. Each output's weights **sum to 1**: $\sum_j a_{ij} = 1$, which makes every column of $A^\top$ sum to 1. This is enforced by a **softmax**.
 3. Each $a_{ij}$ is a **non-linear** function of the inputs. That non-linearity is what makes attention more than a fixed linear filter: the mixing weights change with the content.
 
-### 3.2 Where the weights come from: queries and keys
+### 3.2 Where the weights come from — queries and keys
 
 How should $z_1$ decide $a_{11}, a_{12}, a_{13}$? Go back to the original inputs and make two further descriptions of each $x_i$:
 
@@ -223,11 +223,11 @@ $$q_i = W_Q x_i \quad\text{(query)}, \qquad k_i = W_K x_i \quad\text{(key)}$$
 - The query $q_1$ is the question that output 1 asks: "what should $z_1$ look for in $x_1, x_2, x_3$?"
 - The key $k_j$ is what $x_j$ offers in answer.
 
-The match between them is the inner product $\langle q_1, k_j\rangle$, and the softmax over $j$ turns the three matches into the weights $(a_{11}, a_{12}, a_{13})$. Doing this for every query gives $A = \text{softmax}(QK^\top/\sqrt{d_k})$ in row form. That matches $Z = V\,\text{softmax}\big(K^\top Q/\sqrt{d_k} + M\big)$ in your column-form notes. The $\sqrt{d_k}$ keeps the scores at unit scale so the softmax doesn't saturate. Lecture 3 [[ATML_Lecture_3 - Discriminative, Contrastive, and Generative Models#2.9 Attention as Query–Key–Value Retrieval|§2.9]] gives the retrieval picture in full.
+The match between them is the inner product $\langle q_1, k_j\rangle$, and the softmax over $j$ turns the three matches into the weights $(a_{11}, a_{12}, a_{13})$. Doing this for every query gives $A = \text{softmax}(QK^\top/\sqrt{d_k})$ in row form. That matches $Z = V\,\text{softmax}\big(K^\top Q/\sqrt{d_k} + M\big)$ in your column-form notes. The $\sqrt{d_k}$ keeps the scores at unit scale so the softmax doesn't saturate. [[ATML_Lecture_3 - Discriminative, Contrastive, and Generative Models|Lecture 3]] [[ATML_Lecture_3 - Discriminative, Contrastive, and Generative Models#2.9 Attention as Query–Key–Value Retrieval|§2.9]] gives the retrieval picture in full.
 
 ### 3.3 Multi-head causal self-attention
 
-The professor's equations for layer $l$ use a **pre-LN** layout: LayerNorm comes *before* each sub-block. That differs from the post-LN order of Lecture 3 §2.7. First normalize:
+The professor's equations for layer $l$ use a **pre-LN** layout: LayerNorm comes *before* each sub-block. That differs from the post-LN order of [[ATML_Lecture_3 - Discriminative, Contrastive, and Generative Models#2.7 The Transformer Layer|Lecture 3 §2.7]]. First normalize:
 
 $$\tilde H = \text{LN}\big(H^{(l-1)}\big) \in \mathbb R^{T\times d}$$
 
@@ -257,9 +257,9 @@ $$U = O\,W_O \in \mathbb R^{T\times d}, \qquad \boxed{H^{(l-1)}_{\text{attn}} = 
 
 $$\hat H = \text{LN}\big(H^{(l-1)}_{\text{attn}}\big), \qquad \boxed{H^{(l)} = H^{(l-1)}_{\text{attn}} + \text{MLP}(\hat H)}$$
 
-![[03 - Attachments/ATML_L7_residual.png|620]]
+![[ATML_L7_residual.svg|620]]
 
-*Your Lecture 10 sketch of the **residual connections**:*
+*Your [[ATML Lec 10.pdf|Lecture 10]] sketch of the **residual connections**:*
 - *The highlighted path carries $H^{(l-1)}$ straight through.*
 - *MHA adds $U^{(l-1)}$ to give $H_a^{(l-1)}$.*
 - *LayerNorm → MLP adds the second update to give $H^{(l)}$.*
@@ -274,9 +274,9 @@ Why this layout:
 
 During generation, each new token would naively recompute attention over the whole prefix. But the keys and values of earlier tokens never change: under the causal mask, token $u$'s $K$ and $V$ depend only on tokens $\le u$. So **each layer stores $K_i, V_i$ for the previous steps.** At step $t$, $x_t$ is projected to $Q_t, K_t, V_t$, and only $K_t, V_t$ are appended to the cache.
 
-![[03 - Attachments/ATML_L7_kv_cache.png|600]]
+![[ATML_L7_kv_cache.svg|600]]
 
-*From your Lecture 9 notes. $x_1$ produces $(q_1, k_1, v_1)$ and $z_1 = \langle q_1, k_1\rangle v_1$, and $(k_1, v_1)$ goes into the cache. $x_2$ only computes $(q_2, k_2, v_2)$; $z_2 = \langle q_2, k_1\rangle v_1 + \langle q_2, k_2\rangle v_2$ reuses $k_1, v_1$ from the cache. The weights $\langle q, k\rangle$ are shown before the softmax for simplicity.*
+*From your [[ATML Lec 9.pdf|Lecture 9]] notes. $x_1$ produces $(q_1, k_1, v_1)$ and $z_1 = \langle q_1, k_1\rangle v_1$, and $(k_1, v_1)$ goes into the cache. $x_2$ only computes $(q_2, k_2, v_2)$; $z_2 = \langle q_2, k_1\rangle v_1 + \langle q_2, k_2\rangle v_2$ reuses $k_1, v_1$ from the cache. The weights $\langle q, k\rangle$ are shown before the softmax for simplicity.*
 
 *(Expanding on the cost:)* without the cache, generating token $t$ recomputes $K, V$ for all $t$ previous tokens. With it, each step projects one token and does one row of attention, $O(t\,d)$ instead of $O(t^2 d)$. The price is memory: $2 \times L \times T \times d$ numbers per sequence (Problem 5). [[Lecture_06_Decoding_KV_Cache_MQA_GQA_FlashAttention#4. KV Cache|CS5326 Lecture 6 §4]] covers this in depth.
 
@@ -290,7 +290,7 @@ In $Z$, each row is a token position and each column a vocabulary entry. A softm
 
 $$\boxed{P_{t,v} = \frac{e^{Z_{t,v}}}{\sum_{v'=1}^{V} e^{Z_{t,v'}}}}$$
 
-For fixed $t$, $v \in \{1, \dots, V\}$ runs along one row of $P$. Your Lecture 10 notes call $\bar H$ the **latent representation**. They also draw the head as "pass $h_1$ ($d\times1$) to a linear layer $W$ ($V\times d$, $V \approx 300$K there) → $z_1$ ($V\times1$) → softmax". That is the same unembedding applied to one row.
+For fixed $t$, $v \in \{1, \dots, V\}$ runs along one row of $P$. Your [[ATML Lec 10.pdf|Lecture 10]] notes call $\bar H$ the **latent representation**. They also draw the head as "pass $h_1$ ($d\times1$) to a linear layer $W$ ($V\times d$, $V \approx 300$K there) → $z_1$ ($V\times1$) → softmax". That is the same unembedding applied to one row.
 
 ---
 
@@ -318,7 +318,7 @@ This is the standard cross-entropy for a sample of class $j$, $\mathcal L_{CE} =
 
 Take $T = 4$ and $V = 6$, so $Z \in \mathbb R^{4\times6}$: each row is one time step, each column one vocabulary token. Let the true next-token indices be $y = [y_1, y_2, y_3, y_4] = [3, 5, 2, 4]$. At $t = 1$ the true next token has ID 3; at $t = 2$ it has ID 5; and so on. The loss picks the right logit from each row:
 
-![[03 - Attachments/ATML_L7_loss_logits.png|430]]
+![[ATML_L7_loss_logits.svg|430]]
 
 *Row $t$ contributes the circled entry $Z_{t, y_t}$: $Z_{1,3}, Z_{2,5}, Z_{3,2}, Z_{4,4}$.*
 
@@ -409,7 +409,7 @@ $$y = a\,x^{p}$$
 
 Here $a$ and $p$ set the shape of the curve. The **inverse version**, $y = a(1/x)^p = a\,x^{-p}$, is the same law with a negative exponent. That is the loss case: loss falls as scale grows.
 
-![[03 - Attachments/ATML_L7_power_law.png|640]]
+![[ATML_L7_power_law.svg|640]]
 
 *Left: $y = x^{0.5}$ ($a = 1$, $p = 0.5$) on normal axes. Middle: the same curve on log–log axes is a straight line. Bottom: the inverse version decays on normal axes and is again a line on log scale.*
 
@@ -427,7 +427,7 @@ Here $P_i$ is a performance factor ($N$, $D$, $C$, …), $\beta_i$ a scaling par
 
 **The foundation (Kaplan et al., 2020):** loss $L$ scales as a power law in each factor when it is the one limiting the model.
 
-![[03 - Attachments/ATML_L7_kaplan.png|600]]
+![[ATML_L7_kaplan.svg|600]]
 
 $$L(N) = E + A\,N^{-\alpha_N} \;\Rightarrow\; L(N) \propto N^{-\alpha_N}, \qquad \alpha_N \approx 0.076$$
 $$L(D) = E + B\,D^{-\alpha_D} \;\Rightarrow\; L(D) \propto D^{-\alpha_D}, \qquad \alpha_D \approx 0.095$$
@@ -484,7 +484,7 @@ $$N \propto C^{0.5}, \qquad D \propto C^{0.5}$$
 
 ### 5.4 A roadmap, and scaling laws beyond pre-training
 
-![[03 - Attachments/ATML_L7_roadmap.png|640]]
+![[ATML_L7_roadmap.svg|640]]
 
 *Roadmap for the objective "develop an LLM", given what you have:*
 
@@ -552,7 +552,7 @@ Beam search explores several promising sequences at once to find a globally bett
 $$\text{score}_i = \sum_{t=1}^{\ell}\log P_\theta(x_{i,t+1} \mid x_{i,\le t}), \qquad i = 1, \dots, K;$$
 3. carries those $K$ forward to the next step.
 
-![[03 - Attachments/ATML_L7_beam.png|520]]
+![[ATML_L7_beam.svg|520]]
 
 *Beam search with $K = 3$ from "The cat". The surviving continuations (boxed) are kept at each step: "sat", "stood", "played", then "on", "up", "on", then "the", "to", "the".*
 
@@ -595,7 +595,7 @@ Modern LLMs use a **combination** of temperature $\rho$, top-$k$ and top-$\hat p
 > [!example]- Problem 2: the logit gradient
 > For the same position, $m = 1$, $N_{\text{valid}} = 4$ and true token index 1, find $\partial L/\partial z$.
 >
-> By §4.4, $\partial L/\partial z = \frac{1}{4}(P - \mathbf e_1) = \frac14[0.610 - 1, 0.224, 0.136, 0.030]$:
+> By [[#4.4 Gradient of the loss with respect to the logits|§4.4]], $\partial L/\partial z = \frac{1}{4}(P - \mathbf e_1) = \frac14[0.610 - 1, 0.224, 0.136, 0.030]$:
 >
 > $$\boxed{\partial L/\partial z = [-0.0975,\ 0.056,\ 0.034,\ 0.0075]}$$
 >

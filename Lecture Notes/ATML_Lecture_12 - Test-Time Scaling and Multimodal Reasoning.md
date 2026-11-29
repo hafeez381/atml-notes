@@ -477,7 +477,7 @@ where $y = (r, a)$ has $T$ tokens. This is the completion-only loss of [[ATML_Le
 
 *One GRPO step for a VLM: $G$ roll-outs, verifier rewards, group-relative advantage, KL to $\pi_{\text{ref}}$.*
 
-The query $q$ is a text plus visual embedding. $\pi_\theta$ produces $G$ roll-outs $o_1, \dots, o_G$, each is rewarded by the verifiers, and each roll-out's **relative advantage** is its reward minus the group's mean ([[ATML_Lecture_8 - LLM Alignment#6.1 What changes: the advantage|Lecture 8 §6.1]]). GRPO then updates $\pi_\theta$ with those advantages ([[ATML_Lecture_9 - RLVR, Reasoning LLMs, and Using LLMs#1.4 RLVR inside PPO and GRPO|Lecture 9 §1.4]]). The $G$ roll-outs are the parallel samples of [[#3.1 Sampling K trajectories|§3.1]], used here for training rather than for answering.
+The query $q$ is a text plus visual embedding. $\pi_\theta$ produces $G$ roll-outs $o_1, \dots, o_G$, each is rewarded by the verifiers, and each roll-out's **relative advantage** is its reward minus the group's mean ([[ATML_Lecture_8 - LLM Alignment#6.1 What changes — the advantage|Lecture 8 §6.1]]). GRPO then updates $\pi_\theta$ with those advantages ([[ATML_Lecture_9 - RLVR, Reasoning LLMs, and Using LLMs#1.4 RLVR inside PPO and GRPO|Lecture 9 §1.4]]). The $G$ roll-outs are the parallel samples of [[#3.1 Sampling K trajectories|§3.1]], used here for training rather than for answering.
 
 ### 7.3 Tree search and MCTS
 
@@ -661,7 +661,7 @@ Options 3–5 differ in what makes the latent thought visual: attention to image
 > $$V(\tau) = 0.9 \times 0.8 + 0.9^2 \times 0.6 + 0.9^3 \times 0.9 = 0.72 + 0.486 + 0.656 = \boxed{1.862}$$
 
 > [!example]- Problem 9 — GRPO advantages for a VLM
-> For one image question, $G = 4$ roll-outs get verifier rewards $\{1, 0, 0, 1\}$. Compute the relative advantages (mean-subtracted, as in [[ATML_Lecture_8 - LLM Alignment#6.1 What changes: the advantage|Lecture 8 §6.1]]). What happens if all four rewards are 1?
+> For one image question, $G = 4$ roll-outs get verifier rewards $\{1, 0, 0, 1\}$. Compute the relative advantages (mean-subtracted, as in [[ATML_Lecture_8 - LLM Alignment#6.1 What changes — the advantage|Lecture 8 §6.1]]). What happens if all four rewards are 1?
 >
 > The mean is 0.5, so $A = r - 0.5$:
 >
